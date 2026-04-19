@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="대중 앱 사례로 배우는 A* 알고리즘 인터랙티브 튜토리얼. BFS, Dijkstra, Greedy, A*를 격자 시각화로 직관적으로 이해합니다.">
+  <title>A* Quest — 대중 앱 사례로 배우는 A* 알고리즘</title>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/controls.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+
+<!-- Skip navigation -->
+<a class="skip-nav" href="#main-content">본문으로 건너뛰기</a>
+
+<!-- Live region for screen readers -->
+<div aria-live="polite" class="sr-only" id="live"></div>
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header class="app-header" role="banner">
+  <a class="app-logo" href="#hero" aria-label="A* Quest 홈으로">A*</a>
+
+  <nav aria-label="섹션 탐색">
+    <ul class="app-nav" role="list">
+      <li><a href="#intro" aria-current="false">소개</a></li>
+      <li><a href="#graph" aria-current="false">그래프</a></li>
+      <li><a href="#bfs" aria-current="false">BFS</a></li>
+      <li><a href="#dijkstra" aria-current="false">Dijkstra</a></li>
+      <li><a href="#greedy" aria-current="false">Greedy</a></li>
+      <li><a href="#formula" aria-current="false">A*</a></li>
+      <li><a href="#playground" aria-current="false">놀이터</a></li>
+      <li><a href="#comparison" aria-current="false">비교</a></li>
+      <li><a href="#summary" aria-current="false">정리</a></li>
+    </ul>
+  </nav>
+
+  <button type="button" class="app-hamburger" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobile-nav">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <rect y="3" width="20" height="2" rx="1" fill="currentColor"/>
+      <rect y="9" width="20" height="2" rx="1" fill="currentColor"/>
+      <rect y="15" width="20" height="2" rx="1" fill="currentColor"/>
+    </svg>
+  </button>
+
+  <div class="app-progress" role="progressbar" aria-label="페이지 읽기 진행률" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+</header>
+
+<!-- ============================================================
+     MAIN
+     ============================================================ -->
+<main id="main-content">
+
+  <!-- §0 HERO -->
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <div>
+      <p class="hero__eyebrow">알고리즘 튜토리얼</p>
+      <h1 class="hero__title" id="hero-title">A* Quest</h1>
+      <p class="hero__subtitle">매일 쓰는 길찾기 — 어떻게 가장 빠른 길을 찾을까?</p>
+
+      <!-- Hero mini demo canvas -->
+      <div class="hero__mini-canvas">
+        <canvas
+          data-astar-demo="astar"
+          data-rows="8"
+          data-cols="14"
+          data-start-x="1"
+          data-start-y="1"
+          data-goal-x="12"
+          data-goal-y="6"
+          aria-label="A* 알고리즘 자동 재생 미니 시뮬레이션"
+          role="img"
+        ></canvas>
+      </div>
+
+      <div class="hero__cta">
+        <a class="btn btn-primary" href="#intro" aria-label="§1 소개 섹션으로 이동">
+          학습 시작하기
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3l5 5-5 5M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- §1 INTRO -->
+  <section class="section-narrative section--alt" id="intro" aria-labelledby="intro-heading">
+    <div class="text reveal">
+      <p class="section-label">§1 · 왜 A*인가?</p>
+      <h2 id="intro-heading">매일 10억 명이 사용하는 수학</h2>
+      <p>스마트폰으로 길을 검색할 때, 게임 속 NPC가 장애물을 피해 달려올 때 — 그 뒤에는 같은 알고리즘 가족이 있습니다.</p>
+      <p>이 튜토리얼은 <strong>왜?</strong>라는 질문에서 출발합니다.</p>
+    </div>
+    <div class="viz reveal" style="display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-4);">
+      <article class="card card--quote" aria-label="Google Maps 인용">
+        <p class="card__eyebrow">Google Maps</p>
+        <blockquote>"10억 명의 길찾기"</blockquote>
+        <p class="card__body">Google Maps는 매월 10억 명 이상이 사용합니다. 교차로 수백만 개를 연결하는 그래프에서 최단 경로를 실시간으로 찾는 핵심에 A*계열 알고리즘이 있습니다.</p>
+        <cite>출처: Wikipedia / Google Maps</cite>
+      </article>
+      <article class="card card--quote" aria-label="Tanktics 게임 일화">
+        <p class="card__eyebrow">게임 NPC · Tanktics (1982)</p>
+        <blockquote>"U자 호수를 돌아라"</blockquote>
+        <p class="card__body">Chris Crawford의 전쟁 게임 Tanktics에서 탱크 NPC는 U자 모양 호수를 만났을 때 길을 찾아야 했습니다. 이 문제를 풀기 위해 A*가 게임에 처음 도입되었습니다.</p>
+        <cite>출처: Pathfinding Wiki</cite>
+      </article>
+    </div>
+  </section>
+
+  <!-- §2 GRAPH -->
+  <section class="section-narrative" id="graph" aria-labelledby="graph-heading">
+    <div class="text reveal">
+      <p class="section-label">§2 · 그래프란?</p>
+      <h2 id="graph-heading">A*는 그래프만 봅니다</h2>
+      <p><em>"A* doesn't see anything else. It only sees the graph."</em><br>
+        <span class="text-muted text-sm">— Red Blob Games</span>
+      </p>
+      <p>교차로를 노드(점), 도로를 엣지(선)로 추상화하면 현실의 지도가 그래프가 됩니다. A*는 이 그래프 위에서 시작 노드부터 목표 노드까지의 최적 경로를 탐색합니다.</p>
+    </div>
+    <div class="viz reveal" style="display:flex;align-items:center;justify-content:center;padding:var(--s-4);" role="img" aria-label="교차로와 도로를 나타낸 그래프 일러스트">
+      <!-- Inline SVG: node-edge graph illustration -->
+      <svg width="280" height="180" viewBox="0 0 280 180" fill="none" aria-hidden="true" role="img">
+        <!-- Edges -->
+        <line x1="40" y1="90" x2="100" y2="40" stroke="#e5e7eb" stroke-width="2"/>
+        <line x1="40" y1="90" x2="100" y2="140" stroke="#e5e7eb" stroke-width="2"/>
+        <line x1="100" y1="40" x2="180" y2="40" stroke="#e5e7eb" stroke-width="2"/>
+        <line x1="100" y1="140" x2="180" y2="140" stroke="#e5e7eb" stroke-width="2"/>
+        <line x1="180" y1="40" x2="240" y2="90" stroke="#ff6b35" stroke-width="2.5"/>
+        <line x1="180" y1="140" x2="240" y2="90" stroke="#e5e7eb" stroke-width="2"/>
+        <line x1="100" y1="40" x2="180" y2="140" stroke="#e5e7eb" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <!-- Path highlight -->
+        <line x1="40" y1="90" x2="100" y2="40" stroke="#10b981" stroke-width="2.5"/>
+        <line x1="100" y1="40" x2="180" y2="40" stroke="#10b981" stroke-width="2.5"/>
+        <line x1="180" y1="40" x2="240" y2="90" stroke="#10b981" stroke-width="2.5"/>
+        <!-- Nodes -->
+        <circle cx="40" cy="90" r="12" fill="#10b981"/>
+        <circle cx="100" cy="40" r="10" fill="#60a5fa"/>
+        <circle cx="100" cy="140" r="10" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.5"/>
+        <circle cx="180" cy="40" r="10" fill="#60a5fa"/>
+        <circle cx="180" cy="140" r="10" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.5"/>
+        <circle cx="240" cy="90" r="12" fill="#ef4444"/>
+        <!-- Labels -->
+        <text x="40" y="99" text-anchor="middle" fill="white" font-size="14" font-family="monospace" font-weight="700">S</text>
+        <text x="240" y="99" text-anchor="middle" fill="white" font-size="14" font-family="monospace" font-weight="700">G</text>
+        <text x="100" y="60" text-anchor="middle" fill="#6b7280" font-size="9" font-family="monospace">교차로</text>
+        <text x="140" y="32" text-anchor="middle" fill="#6b7280" font-size="9" font-family="monospace">도로</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- §3 BFS -->
+  <section class="section-narrative section--alt" id="bfs" aria-labelledby="bfs-heading">
+    <div class="text reveal">
+      <p class="section-label">§3 · 순진한 탐색</p>
+      <h2 id="bfs-heading">BFS: 모든 방향으로 균일하게</h2>
+      <p>BFS(너비 우선 탐색)는 시작 셀에서 파문처럼 사방으로 퍼집니다.</p>
+      <p>비용을 고려하지 않기 때문에 모든 방향을 똑같이 탐색합니다. 목표가 어디 있든 상관없이 퍼지는 것이 특징입니다.</p>
+    </div>
+    <div class="viz reveal" aria-label="BFS 알고리즘 자동 재생 데모">
+      <canvas
+        data-astar-demo="bfs"
+        data-rows="10"
+        data-cols="12"
+        data-start-x="1"
+        data-start-y="5"
+        data-goal-x="10"
+        data-goal-y="5"
+        aria-label="BFS 탐색 시뮬레이션"
+        role="img"
+        style="width:100%;height:100%;"
+      ></canvas>
+    </div>
+  </section>
+
+  <!-- §4 DIJKSTRA -->
+  <section class="section-narrative" id="dijkstra" aria-labelledby="dijkstra-heading">
+    <div class="text reveal">
+      <p class="section-label">§4 · 비용의 도입</p>
+      <h2 id="dijkstra-heading">Dijkstra: 비용을 반영하면</h2>
+      <p>도로마다 통행 비용이 다릅니다. Dijkstra는 누적 비용 <code>g(n)</code>을 기준으로 탐색해 진짜 최단 경로를 찾습니다.</p>
+      <p>하지만 목표 방향을 모르기 때문에 여전히 사방을 고르게 탐색합니다.</p>
+    </div>
+    <div class="viz reveal" aria-label="Dijkstra 알고리즘 자동 재생 데모">
+      <canvas
+        data-astar-demo="dijkstra"
+        data-rows="10"
+        data-cols="12"
+        data-start-x="1"
+        data-start-y="5"
+        data-goal-x="10"
+        data-goal-y="5"
+        aria-label="Dijkstra 탐색 시뮬레이션"
+        role="img"
+        style="width:100%;height:100%;"
+      ></canvas>
+    </div>
+  </section>
+
+  <!-- §5 GREEDY -->
+  <section class="section-narrative section--alt" id="greedy" aria-labelledby="greedy-heading">
+    <div class="text reveal">
+      <p class="section-label">§5 · 휴리스틱</p>
+      <h2 id="greedy-heading">Greedy: 목표만 바라보기</h2>
+      <p>휴리스틱 <code>h(n)</code>은 현재 위치에서 목표까지의 추정 거리입니다.</p>
+      <p>Greedy는 <code>h(n)</code>만 보기 때문에 장애물이 없을 때는 빠르지만, 벽을 만나면 잘못된 경로로 빠질 수 있습니다. 빨라 보이지만, 최단이 아닐 수 있어요.</p>
+    </div>
+    <div class="viz reveal" aria-label="Greedy 알고리즘 자동 재생 데모">
+      <canvas
+        data-astar-demo="greedy"
+        data-rows="10"
+        data-cols="12"
+        data-start-x="1"
+        data-start-y="5"
+        data-goal-x="10"
+        data-goal-y="5"
+        aria-label="Greedy 탐색 시뮬레이션"
+        role="img"
+        style="width:100%;height:100%;"
+      ></canvas>
+    </div>
+  </section>
+
+  <!-- §6 FORMULA -->
+  <section class="section-formula" id="formula" aria-labelledby="formula-heading">
+    <p class="section-label" style="color:rgba(255,255,255,0.5);">§6 · A*의 직관</p>
+    <h2 id="formula-heading">Dijkstra의 정확성 + Greedy의 방향성</h2>
+
+    <div class="formula-expression reveal" role="math" aria-label="A* 공식: f(n) = g(n) + h(n)">
+      <span>f(n)</span> = <span style="color:#ffb58a;">g(n)</span> + <span style="color:#ffb58a;">h(n)</span>
+    </div>
+
+    <div class="formula-card reveal" role="math" aria-label="A* 공식 설명">
+      <div class="formula-card__equation">
+        f(n) = <span class="accent">g(n)</span> + <span class="accent">h(n)</span>
+      </div>
+      <p class="formula-card__caption">과거 비용 + 미래 추정 = 총 기대 비용</p>
+    </div>
+
+    <div class="formula-terms reveal" role="list" aria-label="공식 구성 요소 설명">
+      <div class="card" style="min-width:160px;text-align:center;" role="listitem">
+        <div class="formula-term__symbol">g(n)</div>
+        <p class="formula-term__label" style="color:var(--muted);">출발점에서 현재까지<br>실제 비용</p>
+      </div>
+      <div class="card" style="min-width:160px;text-align:center;" role="listitem">
+        <div class="formula-term__symbol">h(n)</div>
+        <p class="formula-term__label" style="color:var(--muted);">현재에서 목표까지<br>추정 비용 (휴리스틱)</p>
+      </div>
+      <div class="card" style="min-width:160px;text-align:center;" role="listitem">
+        <div class="formula-term__symbol">f(n)</div>
+        <p class="formula-term__label" style="color:var(--muted);">총 기대 비용<br>(탐색 우선순위)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- §7 PLAYGROUND -->
+  <section id="playground" aria-labelledby="playground-heading">
+    <div class="playground" data-astar-playground data-rows="20" data-cols="30">
+      <div>
+        <p class="section-label">§7 · 놀이터</p>
+        <h2 id="playground-heading" style="margin-bottom:var(--s-3);">직접 실험해 보세요</h2>
+        <p class="text-muted text-sm" style="margin-bottom:var(--s-4);">셀을 클릭/드래그하여 벽을 그리세요. 시작(초록)과 목표(빨강)를 드래그하여 이동할 수 있습니다.</p>
+
+        <div class="playground__canvas-wrap">
+          <canvas
+            class="grid-canvas"
+            aria-label="A* 인터랙티브 격자 — 클릭하여 벽을 그리고 알고리즘을 실행하세요"
+            role="application"
+            tabindex="0"
+          ></canvas>
+        </div>
+
+        <!-- Mobile panel toggle -->
+        <button type="button" class="btn btn-secondary panel-toggle-btn" style="margin-top:var(--s-3);" data-action="panel-toggle" aria-expanded="false" aria-controls="playground-panel" aria-label="설정 패널 열기/닫기" id="panel-toggle-btn">
+          설정 열기
+        </button>
+
+        <!-- Cell state legend -->
+        <div class="legend" aria-label="셀 상태 범례" role="list">
+          <div class="legend__item" role="listitem"><span class="legend__swatch legend__swatch--start"></span>시작</div>
+          <div class="legend__item" role="listitem"><span class="legend__swatch legend__swatch--goal"></span>목표</div>
+          <div class="legend__item" role="listitem"><span class="legend__swatch legend__swatch--wall"></span>벽</div>
+          <div class="legend__item" role="listitem"><span class="legend__swatch legend__swatch--open"></span>열린 목록</div>
+          <div class="legend__item" role="listitem"><span class="legend__swatch legend__swatch--closed"></span>닫힌 목록</div>
+          <div class="legend__item" role="listitem"><span class="legend__swatch legend__swatch--path"></span>경로</div>
+        </div>
+      </div>
+
+      <!-- Control panel -->
+      <div class="panel" id="playground-panel" role="complementary" aria-label="알고리즘 설정 패널">
+        <h3 class="panel__title">설정</h3>
+
+        <div class="field-row">
+          <label class="field-label" for="algo-select">알고리즘</label>
+          <select class="select" id="algo-select" data-input="algo" aria-label="탐색 알고리즘 선택">
+            <option value="astar" selected>A*</option>
+            <option value="dijkstra">Dijkstra</option>
+            <option value="greedy">Greedy Best-First</option>
+            <option value="bfs">BFS</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="heuristic-select">휴리스틱</label>
+          <select class="select" id="heuristic-select" data-input="heuristic" aria-label="휴리스틱 함수 선택">
+            <option value="manhattan" selected>Manhattan</option>
+            <option value="euclidean">Euclidean</option>
+            <option value="chebyshev">Chebyshev</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label class="checkbox-row" for="diagonal-cb">
+            <input class="checkbox" type="checkbox" id="diagonal-cb" data-input="diagonal" aria-label="대각선 이동 허용">
+            <span class="checkbox-label">대각선 허용</span>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="speed-slider">속도</label>
+          <div class="slider-row">
+            <input class="slider" type="range" id="speed-slider" data-input="speed"
+              min="10" max="500" value="40" step="10"
+              aria-label="애니메이션 속도 (ms)" aria-valuemin="10" aria-valuemax="500" aria-valuenow="40">
+            <span class="slider-value" aria-live="polite">40ms</span>
+          </div>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="재생 제어">
+          <button type="button" class="btn btn-primary" data-action="start" aria-label="알고리즘 재생">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M3 2l9 5-9 5V2z" fill="currentColor"/>
+            </svg>
+            재생
+          </button>
+          <button type="button" class="btn btn-secondary" data-action="pause" aria-label="일시정지">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <rect x="3" y="2" width="3" height="10" rx="1" fill="currentColor"/>
+              <rect x="8" y="2" width="3" height="10" rx="1" fill="currentColor"/>
+            </svg>
+            일시정지
+          </button>
+          <button type="button" class="btn btn-secondary" data-action="reset" aria-label="탐색 초기화 (벽 유지)">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M7 2a5 5 0 100 10A5 5 0 007 2z" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M7 2v3l2-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            초기화
+          </button>
+          <button type="button" class="btn btn-secondary" data-action="clear" aria-label="모든 벽 삭제">벽 지우기</button>
+        </div>
+
+        <!-- Stats -->
+        <div class="panel__stats" aria-label="탐색 통계" role="status" aria-live="polite">
+          <div class="panel__stat">
+            <div class="panel__stat-value stats-explored" aria-label="탐색한 노드 수">0</div>
+            <div class="panel__stat-label">탐색 노드</div>
+          </div>
+          <div class="panel__stat">
+            <div class="panel__stat-value stats-path" aria-label="경로 길이">—</div>
+            <div class="panel__stat-label">경로 길이</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §8 COMPARISON -->
+  <section class="section--alt" id="comparison" aria-labelledby="comparison-heading">
+    <div class="section__inner" style="padding:var(--s-12) var(--s-4);">
+      <div class="section__header reveal">
+        <p class="section-label">§8 · 휴리스틱 비교</p>
+        <h2 id="comparison-heading">Manhattan · Euclidean · Chebyshev</h2>
+        <p>같은 격자, 같은 출발·목표에서 휴리스틱만 바꿔 보세요. 탐색하는 노드 수가 달라집니다.</p>
+      </div>
+
+      <div class="comparison">
+        <div class="card card--viz reveal" aria-label="Manhattan 휴리스틱 데모">
+          <canvas
+            data-astar-demo="astar"
+            data-heuristic="manhattan"
+            data-rows="10"
+            data-cols="10"
+            data-start-x="1"
+            data-start-y="1"
+            data-goal-x="8"
+            data-goal-y="8"
+            aria-label="Manhattan 휴리스틱 A* 시뮬레이션"
+            role="img"
+            style="width:100%;aspect-ratio:1;"
+          ></canvas>
+          <div class="card__label">Manhattan</div>
+        </div>
+
+        <div class="card card--viz reveal" aria-label="Euclidean 휴리스틱 데모">
+          <canvas
+            data-astar-demo="astar"
+            data-heuristic="euclidean"
+            data-rows="10"
+            data-cols="10"
+            data-start-x="1"
+            data-start-y="1"
+            data-goal-x="8"
+            data-goal-y="8"
+            aria-label="Euclidean 휴리스틱 A* 시뮬레이션"
+            role="img"
+            style="width:100%;aspect-ratio:1;"
+          ></canvas>
+          <div class="card__label">Euclidean</div>
+        </div>
+
+        <div class="card card--viz reveal" aria-label="Chebyshev 휴리스틱 데모">
+          <canvas
+            data-astar-demo="astar"
+            data-heuristic="chebyshev"
+            data-rows="10"
+            data-cols="10"
+            data-start-x="1"
+            data-start-y="1"
+            data-goal-x="8"
+            data-goal-y="8"
+            aria-label="Chebyshev 휴리스틱 A* 시뮬레이션"
+            role="img"
+            style="width:100%;aspect-ratio:1;"
+          ></canvas>
+          <div class="card__label">Chebyshev</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §9 LIMITS -->
+  <section class="section-narrative" id="limits" aria-labelledby="limits-heading">
+    <div class="text reveal">
+      <p class="section-label">§9 · 한계와 변형</p>
+      <h2 id="limits-heading">실제 세계는 더 복잡합니다</h2>
+      <p>교통 정체는 엣지 가중치를 실시간으로 바꿉니다. Waze 같은 앱은 A*를 재실행하거나 D* Lite 같은 동적 알고리즘을 사용합니다.</p>
+      <p>HPA*(계층적 A*)는 수백만 타일 지도를 클러스터로 나누어 탐색 공간을 줄입니다. 메모리 한계가 있다면 SMA*나 IDA*처럼 공간 효율적인 변형을 선택할 수 있습니다.</p>
+    </div>
+    <div class="viz reveal" style="display:flex;flex-direction:column;gap:var(--s-3);padding:var(--s-4);">
+      <div class="card card--flat">
+        <p class="card__eyebrow">Waze</p>
+        <p class="card__body">실시간 교통 정보로 엣지 가중치를 업데이트하고 A*를 재실행합니다.</p>
+      </div>
+      <div class="card card--flat">
+        <p class="card__eyebrow">HPA* (Hierarchical A*)</p>
+        <p class="card__body">6백만 타일 지도를 100개 클러스터로 분할해 탐색 공간을 대폭 줄입니다.</p>
+      </div>
+      <div class="card card--flat">
+        <p class="card__eyebrow">SMA* / IDA*</p>
+        <p class="card__body">메모리 제한 환경에서 공간 효율적으로 동작하는 A* 변형입니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- §10 SUMMARY -->
+  <section class="section--alt" id="summary" aria-labelledby="summary-heading">
+    <div class="section__inner" style="padding:var(--s-12) var(--s-4);">
+      <div class="section__header reveal">
+        <p class="section-label">§10 · 정리</p>
+        <h2 id="summary-heading">5줄 요약</h2>
+      </div>
+
+      <ol style="list-style:none;padding:0;display:flex;flex-direction:column;gap:var(--s-3);max-width:720px;" aria-label="핵심 요약 목록">
+        <li class="card reveal" style="display:flex;gap:var(--s-3);align-items:flex-start;">
+          <span class="text-accent text-mono" style="font-size:var(--size-lg);font-weight:700;flex-shrink:0;">01</span>
+          <p><code>f(n) = g(n) + h(n)</code> — 과거 비용과 미래 추정의 합산.</p>
+        </li>
+        <li class="card reveal" style="display:flex;gap:var(--s-3);align-items:flex-start;">
+          <span class="text-accent text-mono" style="font-size:var(--size-lg);font-weight:700;flex-shrink:0;">02</span>
+          <p>허용 가능한(admissible) 휴리스틱이면 A*는 최적 경로를 보장합니다.</p>
+        </li>
+        <li class="card reveal" style="display:flex;gap:var(--s-3);align-items:flex-start;">
+          <span class="text-accent text-mono" style="font-size:var(--size-lg);font-weight:700;flex-shrink:0;">03</span>
+          <p>BFS → Dijkstra → Greedy → A* 순으로 발전했습니다.</p>
+        </li>
+        <li class="card reveal" style="display:flex;gap:var(--s-3);align-items:flex-start;">
+          <span class="text-accent text-mono" style="font-size:var(--size-lg);font-weight:700;flex-shrink:0;">04</span>
+          <p>Manhattan은 4방향, Euclidean은 실거리, Chebyshev는 8방향에 적합합니다.</p>
+        </li>
+        <li class="card reveal" style="display:flex;gap:var(--s-3);align-items:flex-start;">
+          <span class="text-accent text-mono" style="font-size:var(--size-lg);font-weight:700;flex-shrink:0;">05</span>
+          <p>실제 앱은 A*를 확장하거나 조합해 더 큰 문제를 풉니다.</p>
+        </li>
+      </ol>
+
+      <div style="margin-top:var(--s-8);" class="reveal">
+        <h3 style="margin-bottom:var(--s-4);">더 읽을거리</h3>
+        <ul class="app-footer__links" style="justify-content:flex-start;">
+          <li><a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html" target="_blank" rel="noopener noreferrer" aria-label="Red Blob Games A* 소개 (새 탭)">Red Blob Games — A* Introduction</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/A*_search_algorithm" target="_blank" rel="noopener noreferrer" aria-label="Wikipedia A* 알고리즘 (새 탭)">Wikipedia — A* search algorithm</a></li>
+          <li><a href="https://qiao.github.io/PathFinding.js/visual/" target="_blank" rel="noopener noreferrer" aria-label="PathFinding.js 인터랙티브 데모 (새 탭)">PathFinding.js — Interactive Demo</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="app-footer" role="contentinfo">
+  <ul class="app-footer__links" aria-label="참고 링크">
+    <li><a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html" target="_blank" rel="noopener noreferrer">Red Blob Games</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/A*_search_algorithm" target="_blank" rel="noopener noreferrer">Wikipedia</a></li>
+    <li><a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+  </ul>
+  <p class="app-footer__copy">
+    출처: Red Blob Games, Wikipedia, Google Maps &nbsp;·&nbsp;
+    <span aria-label="MIT 라이선스">MIT License</span> &nbsp;·&nbsp;
+    © 2025 A* Quest. 학습 목적 오픈소스 프로젝트.
+  </p>
+</footer>
+
+<!-- Toast notification (path not found) -->
+<div class="toast" id="toast" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+  // Toast helper — triggered by astar:done fail event from main.js module
+  document.addEventListener('astar:done', (e) => {
+    const toast = document.getElementById('toast');
+    if (e.detail.type !== 'fail' || !toast) return;
+    toast.textContent = '경로를 찾을 수 없어요';
+    toast.classList.add('toast--visible');
+    setTimeout(() => toast.classList.remove('toast--visible'), 3000);
+  });
+</script>
+
+</body>
+</html>
